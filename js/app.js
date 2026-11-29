@@ -203,9 +203,12 @@ function linkAgenda(conta) {
         if (restantes <= 0) return null;
     }
 
-    const dia = `${mes}-${dois(Math.min(conta.dia, diasNoMes(mes)))}`;
-    const inicio = dia.replace(/-/g, "");
-    const fim = somarDias(dia, 1).replace(/-/g, "");
+    // Evento às 9h do dia do vencimento: assim o Google Agenda manda
+    // a notificação no celular (eventos de dia inteiro avisam menos)
+    const dia = `${mes}-${dois(Math.min(conta.dia, diasNoMes(mes)))}`.replace(/-/g, "");
+    const inicio = `${dia}T090000`;
+    const fim = `${dia}T093000`;
+    const fuso = Intl.DateTimeFormat().resolvedOptions().timeZone || "America/Sao_Paulo";
 
     let regra = "RRULE:FREQ=MONTHLY";
     if (conta.dia >= 31) regra += ";BYMONTHDAY=-1";
@@ -216,7 +219,8 @@ function linkAgenda(conta) {
         text: `Vence: ${conta.nome}`,
         dates: `${inicio}/${fim}`,
         details: `Valor: ${real(conta.valor)}\nLembrete criado no Bolso.`,
-        recur: regra
+        recur: regra,
+        ctz: fuso
     });
 
     return `https://calendar.google.com/calendar/render?${params.toString()}`;
@@ -270,6 +274,7 @@ function dadosExemplo() {
         exemplo: true,
         config: { nome: "", antecedencia: 1, sistema: false },
         dispensados: {},
+        vistos: {},
         avisadosSistema: {},
         lancamentos: [
             L("receita", 320000, "Salário", "Salário", dia(m, 5)),
@@ -335,10 +340,11 @@ function completar(e) {
     e.config = Object.assign({ nome: "", antecedencia: 1, sistema: false }, e.config || {});
     e.dispensados = e.dispensados && typeof e.dispensados === "object" ? e.dispensados : {};
     e.avisadosSistema = e.avisadosSistema && typeof e.avisadosSistema === "object" ? e.avisadosSistema : {};
+    e.vistos = e.vistos && typeof e.vistos === "object" ? e.vistos : {};
 
     // Avisos dispensados valem só para o dia
     const hoje = hojeISO();
-    for (const mapa of [e.dispensados, e.avisadosSistema]) {
+    for (const mapa of [e.dispensados, e.vistos, e.avisadosSistema]) {
         for (const k of Object.keys(mapa)) if (!k.endsWith(`|${hoje}`)) delete mapa[k];
     }
 
@@ -700,7 +706,7 @@ function desenharVencimentos() {
                 <div class="item-acoes">
                     <button type="button" class="mini" data-editar-conta="${esc(c.id)}">Editar</button>
                     <button type="button" class="mini" data-remover-conta="${esc(c.id)}">Remover</button>
-                    ${link ? `<a class="btn-agenda" href="${esc(link)}" target="_blank" rel="noopener" title="Adicionar ao Google Agenda" aria-label="Adicionar ${esc(c.nome)} ao Google Agenda">${icone("agenda")}</a>` : ""}
+                    ${link ? `<a class="btn-contorno pequeno" href="${esc(link)}" target="_blank" rel="noopener" aria-label="Adicionar ${esc(c.nome)} ao Google Agenda">${icone("agenda")}Google Agenda</a>` : ""}
                 </div>
             </li>`;
     }).join("");
@@ -847,11 +853,12 @@ function textoAviso(i) {
 function desenharAvisos() {
     const hoje = hojeISO();
     const ativos = avisosAtivos();
-    const novos = ativos.filter((i) => !estado.dispensados[`${i.chave}|${hoje}`]);
+    const naoVistos = ativos.filter((i) => !estado.vistos[`${i.chave}|${hoje}`]);
+    const novos = naoVistos.filter((i) => !estado.dispensados[`${i.chave}|${hoje}`]);
 
-    // Sino
-    $("#sino-contador").hidden = !ativos.length;
-    $("#sino-contador").textContent = String(ativos.length);
+    // Sino: o número conta só os avisos que a pessoa ainda não viu hoje
+    $("#sino-contador").hidden = !naoVistos.length;
+    $("#sino-contador").textContent = String(naoVistos.length);
 
     $("#lista-sino").innerHTML = ativos.length
         ? ativos.map((i) => {
@@ -1191,6 +1198,28 @@ function alternarSino(abrir) {
     const painel = $("#painel-sino");
     painel.hidden = abrir === undefined ? !painel.hidden : !abrir;
     $("#btn-sino").setAttribute("aria-expanded", String(!painel.hidden));
+
+    if (!painel.hidden) marcarAvisosVistos();
+}
+
+// Ao abrir o sino, os avisos de hoje contam como vistos.
+// Se a conta continuar em aberto, o aviso volta amanhã.
+function marcarAvisosVistos() {
+    const hoje = hojeISO();
+    let mudou = false;
+
+    for (const i of avisosAtivos()) {
+        const chave = `${i.chave}|${hoje}`;
+        if (!estado.vistos[chave]) {
+            estado.vistos[chave] = true;
+            mudou = true;
+        }
+    }
+
+    if (mudou) {
+        salvar();
+        desenharAvisos();
+    }
 }
 
 $("#btn-sino").addEventListener("click", (ev) => {

@@ -928,3 +928,13 @@ dialog .segmento { margin-top: 4px; }
 }
 
 .mais-avisos { justify-self: end; background: var(--card-2); }
+
+.dica-agenda {
+    margin: 14px 0 0;
+    padding: 12px 14px;
+    border: 1px solid var(--borda);
+    border-radius: 12px;
+    background: var(--lima-fundo);
+    color: #dfe8c4;
+    font-size: 14px;
+}
