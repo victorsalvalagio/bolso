@@ -18,17 +18,22 @@ App web para controlar o dinheiro do mês: gastos do dia a dia, contas fixas e c
 
 HTML, CSS e JavaScript puro, sem frameworks. PWA (app instalável com service worker). Os dados ficam salvos no navegador (localStorage).
 
-## Como usar
+## Como instalar no Windows
 
-Acesse o site publicado no GitHub Pages e clique em **Instalar aplicativo** no Chrome ou no Edge.
-Ele aparece no menu Iniciar (ou na tela do celular) e abre em janela própria, mesmo sem internet.
+1. Baixe o projeto (botão verde **Code → Download ZIP**) e extraia a pasta onde quiser.
+2. Dê dois cliques em **`instalar.bat`**.
+3. Pronto: o ícone **Bolso** aparece na Área de Trabalho e no menu Iniciar. É só clicar para abrir.
 
-Também dá para abrir o `index.html` direto no navegador.
+O Bolso abre em janela própria (modo aplicativo do Edge ou do Chrome) e funciona sem internet.
+Os dados ficam salvos no seu computador. Se mudar a pasta de lugar, rode o `instalar.bat` de novo.
+Para tirar os atalhos, use o `desinstalar.bat`.
 
 ## Estrutura
 
 ```
 bolso/
+├── instalar.bat      (cria o ícone na Área de Trabalho e no menu Iniciar)
+├── desinstalar.bat
 ├── index.html
 ├── manifest.json     (dados do app instalável)
 ├── sw.js             (funciona offline)
