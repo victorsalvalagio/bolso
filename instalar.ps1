@@ -36,15 +36,10 @@ if (-not $navegador) {
     exit 1
 }
 
-$destinos = @(
-    [Environment]::GetFolderPath('Desktop'),
-    (Join-Path ([Environment]::GetFolderPath('StartMenu')) 'Programs')
-)
-
 $shell = New-Object -ComObject WScript.Shell
 
-foreach ($destino in $destinos) {
-    $atalho = $shell.CreateShortcut((Join-Path $destino 'Bolso.lnk'))
+function Criar-Atalho($pastaDestino) {
+    $atalho = $shell.CreateShortcut((Join-Path $pastaDestino 'Bolso.lnk'))
     $atalho.TargetPath = $navegador
     $atalho.Arguments = "--app=`"$endereco`""
     $atalho.IconLocation = "$icone,0"
@@ -53,10 +48,41 @@ foreach ($destino in $destinos) {
     $atalho.Save()
 }
 
+# Área de Trabalho
+$naAreaDeTrabalho = $false
+try {
+    Criar-Atalho ([Environment]::GetFolderPath('Desktop'))
+    $naAreaDeTrabalho = $true
+} catch { }
+
+# Menu Iniciar (em computadores de empresa essa pasta pode ficar
+# num servidor da rede e não deixar gravar)
+$noMenuIniciar = $false
+try {
+    Criar-Atalho (Join-Path ([Environment]::GetFolderPath('StartMenu')) 'Programs')
+    $noMenuIniciar = $true
+} catch { }
+
 Write-Host ''
-Write-Host 'Pronto! O Bolso foi instalado.'
-Write-Host 'Procure "Bolso" no menu Iniciar ou use o ícone da Área de Trabalho.'
-Write-Host ''
-Write-Host 'Se mudar esta pasta de lugar, rode o instalador de novo.'
+
+if (-not $naAreaDeTrabalho -and -not $noMenuIniciar) {
+    Write-Host 'Não consegui criar os atalhos neste computador.'
+    Write-Host "Você ainda pode abrir o Bolso pelo index.html desta pasta."
+} else {
+    Write-Host 'Pronto! O Bolso foi instalado.'
+    if ($naAreaDeTrabalho) { Write-Host '- Ícone criado na Área de Trabalho.' }
+
+    if ($noMenuIniciar) {
+        Write-Host '- Atalho criado no menu Iniciar (pesquise "Bolso").'
+    } else {
+        Write-Host '- O Windows não deixou criar o atalho no menu Iniciar (comum em computador de empresa).'
+        Write-Host '  Para ter no Iniciar: clique com o botão direito no ícone da Área de Trabalho'
+        Write-Host '  e escolha "Fixar no Iniciar" ou "Fixar na barra de tarefas".'
+    }
+
+    Write-Host ''
+    Write-Host 'Se mudar esta pasta de lugar, rode o instalador de novo.'
+}
+
 Write-Host ''
 Read-Host 'Aperte Enter para fechar'

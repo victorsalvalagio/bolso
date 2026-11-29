@@ -7,7 +7,7 @@ $destinos = @(
 
 foreach ($destino in $destinos) {
     $atalho = Join-Path $destino 'Bolso.lnk'
-    if (Test-Path $atalho) { Remove-Item $atalho }
+    try { if (Test-Path $atalho) { Remove-Item $atalho -ErrorAction Stop } } catch { }
 }
 
 Write-Host 'Atalhos do Bolso removidos.'
